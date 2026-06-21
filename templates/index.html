@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SignalSense - Smart Traffic Control</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Google Fonts (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <!-- Header -->
+    <header class="container-fluid bg-dark text-white p-4 shadow-sm">
+        <div class="container">
+            <h1 class="display-6 mb-0">🚦 SignalSense – Smart Traffic Signal Control</h1>
+        </div>
+    </header>
+
+    <main class="container mt-4">
+        
+        <!-- Row 1: Data Overview & Training -->
+        <div class="row g-4 mb-4">
+            
+            <!-- Card: Data Overview -->
+            <div class="col-lg-8">
+                <div class="card h-100 shadow-sm border-0 rounded-lg">
+                    <div class="card-header bg-white border-0 pt-3">
+                        <!-- This title points to the data folder, as we updated in app.py -->
+                        <h5 class="card-title mb-0">Data Overview (data/traffic_data.csv)</h5>
+                    </div>
+                    <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                        <h6 class="text-muted">Top 5 Rows</h6>
+                        <div class="table-responsive">
+                            {{ data_table|safe }}
+                        </div>
+                        <hr>
+                        <h6 class="text-muted">Data Statistics</h6>
+                        <div class="table-responsive">
+                            {{ stats_table|safe }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card: System Status & Training -->
+            <div class="col-lg-4">
+                <div class="card h-100 shadow-sm border-0 rounded-lg">
+                    <div class="card-header bg-white border-0 pt-3">
+                        <h5 class="card-title mb-0">System Status & Training</h5>
+                    </div>
+                    <div class="card-body d-flex flex-column">
+                        <div id="train-status" class="mb-3">
+                            {% if model_exists %}
+                                <div class="alert alert-success" role="alert">
+                                    <strong>Status:</strong> Model is trained and ready.
+                                </div>
+                            {% else %}
+                                <div class="alert alert-warning" role="alert">
+                                    <strong>Status:</strong> Model not found. Please train.
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <button id="train-btn" class="btn btn-primary w-100 mb-3">
+                            <span id="train-spinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                            <span id="train-btn-text">Train/Retrain Model</span>
+                        </button>
+                        
+                        <div id="train-result" class="mt-2"></div>
+
+                        <hr>
+                        
+                        <h6 class="text-muted text-center">Vehicle Distribution</h6>
+                        <div id="plot-container" class="text-center mt-2 flex-grow-1">
+                            {% if plot_exists %}
+                                <!-- This adds a random number to the image URL to prevent browser caching -->
+                                <img src="{{ url_for('static', filename=plot_file) }}?v={{ range(1, 1000) | random }}" alt="Vehicle Distribution Plot" class="img-fluid rounded">
+                            {% else %}
+                                <p class="text-muted small">Train the model to generate the plot.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2: Prediction -->
+        <div class="row g-4 mb-4">
+            <!-- Card: Live Prediction -->
+            <div class="col-md-6">
+                <div class="card shadow-sm border-0 rounded-lg">
+                    <div class="card-header bg-white border-0 pt-3">
+                        <h5 class="card-title mb-0">Live Prediction</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">Enter real-time vehicle data to predict the next green signal.</p>
+                        <form id="predict-form">
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label for="distance" class="form-label">Distance (meters)</label>
+                                    <input type="number" class="form-control" id="distance" value="25" required>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label for="speed" class="form-label">Speed (km/h)</label>
+                                    <input type="number" class="form-control" id="speed" value="40" required>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label for="arrival_time" class="form-label">Arrival Time (sec)</label>
+                                    <input type="number" class="form-control" id="arrival_time" value="15" required>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label for="density" class="form-label">Density (vehicles)</label>
+                                    <input type="number" class="form-control" id="density" value="12" required>
+                                </div>
+                                <div class="col-12">
+                                    <label for="vehicle_type" class="form-label">Vehicle Type</label>
+                                    <!-- This dropdown is now dynamically populated from the app.py route -->
+                                    <select id="vehicle_type" class="form-select">
+                                        {% for vtype in vehicle_types %}
+                                            <option value="{{ vtype }}" {% if vtype == 'Car' %}selected{% endif %}>{{ vtype }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100 mt-4">
+                                <span id="predict-spinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                                <span id="predict-btn-text">Predict Next Signal</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card: Prediction Result -->
+            <div class="col-md-6">
+                <div class="card shadow-sm border-0 rounded-lg h-100">
+                    <div class="card-header bg-white border-0 pt-3">
+                        <h5 class="card-title mb-0">Prediction Result</h5>
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-center align-items-center text-center">
+                        
+                        <!-- Traffic Light Visual -->
+                        <div class="traffic-light mb-3">
+                            <div id="light-north" class="light light-north">N</div>
+                            <div id="light-east" class="light light-east">E</div>
+                            <div id="light-south" class="light light-south">S</div>
+                            <div id="light-west" class="light light-west">W</div>
+                        </div>
+
+                        <div id="result-container">
+                            <p class="text-muted">Enter data and click predict.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+    
+    <footer class="text-center text-muted p-4">
+        <small>SignalSense &copy; 2025</small>
+    </footer>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            const trainBtn = document.getElementById('train-btn');
+            const trainBtnText = document.getElementById('train-btn-text');
+            const trainSpinner = document.getElementById('train-spinner');
+            const trainResult = document.getElementById('train-result');
+
+            const predictForm = document.getElementById('predict-form');
+            const predictBtnText = document.getElementById('predict-btn-text');
+            const predictSpinner = document.getElementById('predict-spinner');
+            const resultContainer = document.getElementById('result-container');
+
+            // --- Train Button Handler ---
+            trainBtn.addEventListener('click', async function() {
+                // Show loading state
+                trainBtnText.textContent = 'Training...';
+                trainSpinner.classList.remove('d-none');
+                trainBtn.disabled = true;
+                trainResult.innerHTML = '';
+
+                try {
+                    const response = await fetch('/train', { method: 'POST' });
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        trainResult.innerHTML = `
+                            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                                <strong>Training Complete!</strong><br>
+                                Accuracy: <strong>${result.accuracy}</strong>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>`;
+                        // Reload the page to show new status and plot
+                        // This delay gives the user time to read the accuracy message
+                        setTimeout(() => location.reload(), 1500); 
+                    } else {
+                        throw new Error(result.error || 'Unknown training error');
+                    }
+                } catch (error) {
+                    trainResult.innerHTML = `
+                        <div class="alert alert-danger" role="alert">
+                            <strong>Error:</strong> ${error.message}
+                        </div>`;
+                } finally {
+                    // Restore button state
+                    trainBtnText.textContent = 'Train/Retrain Model';
+                    trainSpinner.classList.add('d-none');
+                    trainBtn.disabled = false;
+                }
+            });
+
+            // --- Predict Form Handler ---
+            predictForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                // Show loading state
+                predictBtnText.textContent = 'Predicting...';
+                predictSpinner.classList.remove('d-none');
+                predictForm.querySelector('button').disabled = true;
+
+                // Collect data
+                const data = {
+                    distance: document.getElementById('distance').value,
+                    speed: document.getElementById('speed').value,
+                    arrival_time: document.getElementById('arrival_time').value,
+                    density: document.getElementById('density').value,
+                    vehicle_type: document.getElementById('vehicle_type').value,
+                };
+
+                try {
+                    const response = await fetch('/predict', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        // Display prediction
+                        resultContainer.innerHTML = `
+                            <h3 class="mb-3 text-success">✅ Model Prediction:</h3>
+                            <p class="h4">${result.prediction_text}</p>
+                            <hr class_my-3>
+                            <p class="text-muted small">${result.rule_based}</p>
+                        `;
+                        // Update traffic light
+                        updateTrafficLight(result.prediction_direction);
+                    } else {
+                        throw new Error(result.error || 'Unknown prediction error');
+                    }
+                } catch (error) {
+                    resultContainer.innerHTML = `
+                        <div class="alert alert-danger" role="alert">
+                            <strong>Error:</strong> ${error.message}
+                        </div>
+                    `;
+                    updateTrafficLight(null); // Reset lights
+                } finally {
+                    // Restore button state
+                    predictBtnText.textContent = 'Predict Next Signal';
+                    predictSpinner.classList.add('d-none');
+                    predictForm.querySelector('button').disabled = false;
+                }
+            });
+
+            // --- Traffic Light Visualizer ---
+            function updateTrafficLight(direction) {
+                const lights = document.querySelectorAll('.light');
+                // Turn all lights off
+                lights.forEach(light => light.classList.remove('on'));
+
+                if (direction) {
+                    // Turn the specific light on
+                    const activeLight = document.getElementById(`light-${direction}`);
+                    if (activeLight) {
+                        activeLight.classList.add('on');
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+

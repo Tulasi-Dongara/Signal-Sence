@@ -1,0 +1,110 @@
+/* Use Inter font */
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #f8f9fa; /* Light background */
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+}
+
+/* Card styling */
+.card {
+    border: none;
+    border-radius: 0.75rem; /* Softer rounded corners */
+    transition: all 0.3s ease-in-out;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.07) !important;
+}
+
+.card-header {
+    border-bottom: 1px solid #eee;
+    padding-top: 1.25rem !important;
+    padding-bottom: 1.25rem !important;
+}
+
+/* Table styling */
+.table-responsive {
+    border: 1px solid #dee2e6;
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.table {
+    margin-bottom: 0; /* Remove default margin */
+}
+
+.table thead th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+}
+
+/* Button styling */
+.btn {
+    font-weight: 500;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    transition: all 0.2s ease;
+}
+
+.btn-primary {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.btn-primary:hover {
+    background-color: #0b5ed7;
+    border-color: #0a58ca;
+}
+
+.btn-success {
+    background-color: #198754;
+    border-color: #198754;
+}
+
+/* Traffic Light Visualization */
+.traffic-light {
+    background-color: #333;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    border-radius: 10px;
+    border: 3px solid #444;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+
+.light {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background-color: #555; /* Off state */
+    margin: 8px;
+    border: 2px solid #222;
+    opacity: 0.3;
+    transition: all 0.3s ease;
+    
+    /* Text for N/E/S/W */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+}
+
+/* Specific light colors (when off) */
+.light-north { background-color: #F44336; } /* Red */
+.light-east  { background-color: #2196F3; } /* Blue */
+.light-south { background-color: #FFC107; } /* Yellow */
+.light-west  { background-color: #9C27B0; } /* Purple */
+
+/* 'On' state */
+.light.on {
+    opacity: 1;
+    box-shadow: 0 0 20px 5px currentColor;
+}
+
